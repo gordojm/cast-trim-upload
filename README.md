@@ -8,18 +8,20 @@ The Spotify step drives the Spotify for Creators website with a scripted browser
 
 You need Python 3.12 or newer and Node.js 20 or newer. Node.js is also what yt-dlp uses to read YouTube.
 
+Run the commands below from the project folder, in a terminal where the environment from step 1 is active (`.venv\Scripts\activate`). Write them as `python -m ...` and not as `pip ...`, `pytest ...` or `cast-trim-upload ...`: Windows 11 Smart App Control blocks the unsigned `.exe` launchers pip creates for those, with a message about your organization's "Device Guard" policy. `python.exe` is signed and runs normally.
+
 1. Create the Python environment and install the app:
 
    ```bash
    python -m venv .venv
    .venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
-   pip install -e ".[dev]"
+   python -m pip install -e ".[dev]"
    ```
 
 2. Download the external tools into `data/tools/`: TwitchDownloaderCLI, ffmpeg and the Chromium browser for Playwright.
 
    ```bash
-   cast-trim-upload setup
+   python -m cast_trim_upload setup
    ```
 
 3. Build the web interface:
@@ -33,7 +35,7 @@ You need Python 3.12 or newer and Node.js 20 or newer. Node.js is also what yt-d
 4. Check that everything is in place. Every line should say `OK`.
 
    ```bash
-   cast-trim-upload doctor
+   python -m cast_trim_upload doctor
    ```
 
 ## Publish an episode
@@ -53,7 +55,7 @@ If the upload fails, the audio stays on disk and "Retry upload" tries again with
 
 The first upload opens a browser window on the Spotify login page. Log in there, including any code Spotify sends you, and the upload continues by itself. The session is saved in `data/browser-profile/` and reused until Spotify expires it.
 
-You can also log in ahead of time with `cast-trim-upload login` or the "Log in" button in the app header. The app never stores your password.
+You can also log in ahead of time with `python -m cast_trim_upload login` or the "Log in" button in the app header. The app never stores your password.
 
 ## Settings
 
@@ -74,7 +76,7 @@ Spotify changes its website from time to time, and the upload then stops at a sp
 
 All selectors and button texts the uploader uses live in `backend/cast_trim_upload/spotify/selectors.py`. Fixing a broken upload usually means updating one or two lines there.
 
-If YouTube downloads start failing, update yt-dlp with `cast-trim-upload setup --update`.
+If YouTube downloads start failing, update yt-dlp with `python -m cast_trim_upload setup --update`.
 
 ## Add a language
 
@@ -82,22 +84,22 @@ The app ships in English and Spanish; the language menu in the header switches b
 
 1. Copy `frontend/src/locales/en.json` to `<code>.json`, for example `pt.json`, and translate the values. Keep the keys, the `{{placeholders}}` and the `<tags>` as they are.
 2. Add the language to `frontend/src/i18n/languages.ts`, for example `{ code: "pt", name: "Português" }`.
-3. Run `pytest tests/test_locales.py`. It names any missing key, dropped placeholder or unregistered language. Then rebuild with `npm run build`.
+3. Run `python -m pytest tests/test_locales.py`. It names any missing key, dropped placeholder or unregistered language. Then rebuild with `npm run build`.
 
 ## Develop
 
 Run the backend and the Vite dev server in two terminals. Vite forwards `/api` to the backend.
 
 ```bash
-cast-trim-upload serve --no-browser --reload
+python -m cast_trim_upload serve --no-browser --reload
 cd frontend && npm run dev
 ```
 
 Run the tests. Tests marked `network` download real clips from YouTube and Twitch.
 
 ```bash
-pytest -m "not network"
-pytest -m network
+python -m pytest -m "not network"
+python -m pytest -m network
 ```
 
 ## Annex: how it works

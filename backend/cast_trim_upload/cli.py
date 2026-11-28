@@ -1,4 +1,4 @@
-"""Command line entry point: ``cast-trim-upload [serve|setup|login|doctor]``."""
+"""Command line entry point: ``python -m cast_trim_upload [serve|setup|login|doctor]``."""
 
 import argparse
 import asyncio
@@ -73,7 +73,7 @@ def _print_status(status) -> None:
     for name, value in rows:
         print(f"  {'OK ' if value else 'MISSING'}  {name:<22} {value or ''}")
     if not status.ok:
-        print("\nSomething is missing. Run: cast-trim-upload setup"
+        print("\nSomething is missing. Run: python -m cast_trim_upload setup"
               + ("" if status.js_runtime else "  (and install Node.js or Deno for YouTube)"))
 
 
