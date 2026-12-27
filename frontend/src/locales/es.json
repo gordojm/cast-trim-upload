@@ -166,8 +166,6 @@
     "progress": {
       "starting_download": "Iniciando la descarga",
       "resolving_stream": "Buscando la pista de audio",
-      "downloading_section": "Descargando el fragmento y codificando en MP3",
-      "downloading_full": "No se puede descargar solo el fragmento, descargando el audio completo",
       "downloading_mb": "Descargando audio ({{mb}} MB)",
       "converting": "Convirtiendo a MP3 320 kbps",
       "twitch_downloading": "Descargando de Twitch",
@@ -230,7 +228,6 @@
       "discard_first": "Primero descartá el episodio",
       "tool_missing": "{{tool}} no está instalado. Ejecutá: cast-trim-upload setup",
       "download_failed": "Falló la descarga: {{detail}}",
-      "no_audio_stream": "No se encontró una pista de audio para descargar",
       "no_file": "yt-dlp terminó pero no generó ningún archivo",
       "twitch_failed": "Falló TwitchDownloaderCLI: {{detail}}",
       "ffmpeg_failed": "Falló ffmpeg: {{detail}}",

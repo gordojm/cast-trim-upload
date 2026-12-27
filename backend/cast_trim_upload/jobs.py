@@ -270,7 +270,7 @@ class JobManager:
                 self._set(job, status=JobStatus.CONVERTING, progress=0.0,
                           message=M.msg(M.P_CONVERTING))
                 info = await asyncio.to_thread(
-                    audio.to_mp3, ffmpeg, m4a, dst, duration, None, (), progress, cancel)
+                    audio.to_mp3, ffmpeg, m4a, dst, duration, None, progress, cancel)
                 m4a.unlink(missing_ok=True)
                 shutil.rmtree(job.workdir / "twitch-cache", ignore_errors=True)
 

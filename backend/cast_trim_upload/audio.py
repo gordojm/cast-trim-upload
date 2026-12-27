@@ -2,7 +2,7 @@
 
 import re
 import subprocess
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from threading import Event
@@ -41,13 +41,11 @@ def build_mp3_command(
     src: Path | str,
     dst: Path,
     trim: tuple[float, float] | None = None,
-    input_args: Sequence[str] = (),
 ) -> list[str]:
-    cmd = [str(ffmpeg), "-hide_banner", "-nostdin", "-y", "-loglevel", "error", *input_args]
+    cmd = [str(ffmpeg), "-hide_banner", "-nostdin", "-y", "-loglevel", "error"]
     if trim:
         start, end = trim
-        # Input seeking (-ss before -i) is sample-accurate when transcoding audio, and on
-        # HTTP sources it uses range requests, so only the needed part is fetched.
+        # Input seeking (-ss before -i) is sample-accurate when transcoding audio.
         cmd += ["-ss", f"{start:.3f}", "-t", f"{end - start:.3f}"]
     cmd += [
         "-i", str(src),
@@ -66,13 +64,10 @@ def to_mp3(
     dst: Path,
     expected_duration_s: float,
     trim: tuple[float, float] | None = None,
-    input_args: Sequence[str] = (),
     progress: ProgressFn | None = None,
     cancel: Event | None = None,
-    label: Message | None = None,
 ) -> AudioInfo:
-    label = label or M.msg(M.P_CONVERTING)
-    cmd = build_mp3_command(ffmpeg, src, dst, trim, input_args)
+    cmd = build_mp3_command(ffmpeg, src, dst, trim)
     proc = subprocess.Popen(
         cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL, text=True,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
@@ -85,7 +80,7 @@ def to_mp3(
             raise AudioCancelled()
         if progress and (m := _OUT_TIME_RE.match(line.strip())):
             done = int(m.group(1)) / 1_000_000
-            progress(min(done / expected_duration_s, 1.0), label)
+            progress(min(done / expected_duration_s, 1.0), M.msg(M.P_CONVERTING))
     stderr = proc.stderr.read() if proc.stderr else ""
     if proc.wait() != 0:
         raise AudioError(M.E_FFMPEG_FAILED, detail=stderr.strip()[-800:])

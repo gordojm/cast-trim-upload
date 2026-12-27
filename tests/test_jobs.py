@@ -32,7 +32,7 @@ def _req(**meta):
 @pytest.fixture
 def fake_download(monkeypatch, ffmpeg):
     def fetch_mp3(url, start, end, dst, ffmpeg_path, progress=None, cancel=None):
-        progress(0.5, M.msg(M.P_DOWNLOADING_SECTION))
+        progress(0.5, M.msg(M.P_DOWNLOADING_MB, mb=1.0))
         dst.write_bytes(b"ID3fake")
         return AudioInfo(duration_s=end - start, bitrate_kbps=320, cbr=True)
 

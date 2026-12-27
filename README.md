@@ -76,7 +76,7 @@ Spotify changes its website from time to time, and the upload then stops at a sp
 
 All selectors and button texts the uploader uses live in `backend/cast_trim_upload/spotify/selectors.py`. Fixing a broken upload usually means updating one or two lines there.
 
-If YouTube downloads start failing, update yt-dlp with `python -m cast_trim_upload setup --update`.
+If YouTube or Twitch downloads start failing, close the app and run `python -m cast_trim_upload setup --update`. It updates yt-dlp and TwitchDownloaderCLI. An outdated TwitchDownloaderCLI can report "Invalid VOD, deleted/expired VOD possibly?" for a VOD that still exists.
 
 ## Add a language
 
@@ -107,7 +107,7 @@ python -m pytest -m network
 | Step | Tool | Detail |
 |---|---|---|
 | Detect the source | `sources.py` | Recognizes YouTube (`watch`, `youtu.be`, `live`, `shorts`) and Twitch (`videos/<id>`) links. |
-| YouTube section | yt-dlp and ffmpeg | yt-dlp finds the audio stream; ffmpeg reads only the requested range and encodes MP3 in one pass. The cut is accurate to the audio sample. |
+| YouTube section | yt-dlp and ffmpeg | yt-dlp downloads the full audio track; ffmpeg cuts the requested range from it and encodes MP3. The cut is accurate to the audio sample. |
 | Twitch section | TwitchDownloaderCLI | Downloads only the range, audio only (`.m4a`). ffmpeg then converts it to MP3. |
 | Check the result | `audio.py` | Fails if the MP3 length differs from end minus start by more than 1.5 s. |
 | Upload | Playwright | Uploads the file, fills in the form and submits it in a Chromium browser with a saved profile. |

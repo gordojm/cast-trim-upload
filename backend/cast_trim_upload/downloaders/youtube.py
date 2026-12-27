@@ -1,8 +1,9 @@
 """YouTube (and metadata probing for any source) via the yt-dlp library.
 
-yt-dlp resolves the direct audio stream URL; ffmpeg then seeks into it and encodes only
-[start, end] to MP3. This fetches just the section and cuts sample-accurately (yt-dlp's own
-section download stream-copies, which snaps to packet boundaries).
+yt-dlp downloads the full audio track and ffmpeg then cuts [start, end] from the local file.
+Do not point ffmpeg at the stream URL to fetch just the section: YouTube throttles that kind
+of read to about twice the playback speed (an hour for a 2 h episode, against seconds for
+yt-dlp's chunked download), and the clip can come out short without ffmpeg reporting an error.
 """
 
 import logging
@@ -17,8 +18,6 @@ from ..tools import js_runtimes
 from . import DownloadCancelled, DownloadError, ProgressFn, check_cancel
 
 log = logging.getLogger(__name__)
-
-_DIRECT_PROTOCOLS = {"http", "https"}
 
 
 class _Logger:
@@ -61,27 +60,7 @@ def probe(url: str, ffmpeg: Path | None = None) -> dict:
         raise _failed(e) from e
 
 
-def _resolve_audio_format(url: str, ffmpeg: Path) -> dict:
-    opts = _base_opts(ffmpeg) | {"format": "bestaudio/best", "skip_download": True}
-    try:
-        with yt_dlp.YoutubeDL(opts) as ydl:
-            info = ydl.extract_info(url, download=False)
-    except yt_dlp.utils.DownloadError as e:
-        raise _failed(e) from e
-    fmt = (info.get("requested_formats") or [info])[0]
-    if not fmt.get("url"):
-        raise DownloadError(M.E_NO_AUDIO_STREAM)
-    return fmt
-
-
-def _ffmpeg_header_args(headers: dict[str, str]) -> list[str]:
-    if not headers:
-        return []
-    blob = "".join(f"{k}: {v}\r\n" for k, v in headers.items())
-    return ["-headers", blob]
-
-
-def _download_full(url: str, out_dir: Path, ffmpeg: Path, progress, cancel) -> Path:
+def _download_audio(url: str, out_dir: Path, ffmpeg: Path, progress, cancel) -> Path:
     def hook(d: dict) -> None:
         check_cancel(cancel)
         if progress and d.get("status") == "downloading":
@@ -121,36 +100,11 @@ def fetch_mp3(
     cancel: Event | None = None,
 ) -> audio.AudioInfo:
     """Write [start, end] of the video's audio to ``dst`` as MP3 320 kbps."""
-    duration = end - start
     if progress:
         progress(None, M.msg(M.P_RESOLVING_STREAM))
-    fmt = _resolve_audio_format(url, ffmpeg)
-    check_cancel(cancel)
-
-    if fmt.get("protocol") in _DIRECT_PROTOCOLS:
-        try:
-            return audio.to_mp3(
-                ffmpeg, fmt["url"], dst, duration,
-                trim=(start, end),
-                input_args=_ffmpeg_header_args(fmt.get("http_headers") or {}),
-                progress=progress, cancel=cancel,
-                label=M.msg(M.P_DOWNLOADING_SECTION),
-            )
-        except audio.AudioCancelled as e:
-            raise DownloadCancelled() from e
-        except audio.AudioError as e:
-            # A clip that came out short means the end time is past the video; a full
-            # download would end the same way, so report it directly.
-            if e.message.key == M.E_DURATION_MISMATCH:
-                raise
-            log.warning("Direct section encode failed (%s); falling back to full download", e)
-
-    # Fallback (segmented streams, or the direct read failed): full audio, then cut locally.
-    if progress:
-        progress(None, M.msg(M.P_DOWNLOADING_FULL))
-    src = _download_full(url, dst.parent, ffmpeg, progress, cancel)
+    src = _download_audio(url, dst.parent, ffmpeg, progress, cancel)
     try:
-        return audio.to_mp3(ffmpeg, src, dst, duration, trim=(start, end),
+        return audio.to_mp3(ffmpeg, src, dst, end - start, trim=(start, end),
                             progress=progress, cancel=cancel)
     except audio.AudioCancelled as e:
         raise DownloadCancelled() from e

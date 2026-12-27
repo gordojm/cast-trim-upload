@@ -1,10 +1,12 @@
 """Real downloads. Run with: pytest -m network"""
 
+from threading import Event
+
 import pytest
 
 from cast_trim_upload import audio, tools
 from cast_trim_upload.config import Settings
-from cast_trim_upload.downloaders import twitch, youtube
+from cast_trim_upload.downloaders import DownloadCancelled, twitch, youtube
 
 pytestmark = pytest.mark.network
 
@@ -18,14 +20,26 @@ def test_youtube_section(tmp_path, ffmpeg):
 
 
 def test_youtube_end_past_video_reports_duration(tmp_path, ffmpeg):
-    # 10:00-11:00 of a 10:35 video: the clip comes out short, which must be reported as
-    # such instead of falling back to a full download.
+    # 10:00-11:00 of a 10:35 video: the clip comes out short, which must be reported as such.
     from cast_trim_upload import messages as M
 
     with pytest.raises(audio.AudioError) as err:
         youtube.fetch_mp3("https://www.youtube.com/watch?v=aqz-KE-bpKQ", 600, 660, tmp_path / "x.mp3", ffmpeg)
     assert err.value.message.key == M.E_DURATION_MISMATCH
     assert err.value.message.params["expected"] == 60.0
+
+
+def test_youtube_cancel_during_download(tmp_path, ffmpeg):
+    cancel = Event()
+
+    def progress(fraction, message):
+        if fraction:  # the first bytes have arrived
+            cancel.set()
+
+    with pytest.raises(DownloadCancelled):
+        youtube.fetch_mp3("https://www.youtube.com/watch?v=aqz-KE-bpKQ", 300, 330,
+                          tmp_path / "x.mp3", ffmpeg, progress, cancel)
+    assert not (tmp_path / "x.mp3").exists()
 
 
 def test_twitch_section(tmp_path, ffmpeg):

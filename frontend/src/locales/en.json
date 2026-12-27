@@ -166,8 +166,6 @@
     "progress": {
       "starting_download": "Starting download",
       "resolving_stream": "Finding the audio stream",
-      "downloading_section": "Downloading the section and encoding MP3",
-      "downloading_full": "Section download unavailable, downloading the full audio",
       "downloading_mb": "Downloading audio ({{mb}} MB)",
       "converting": "Converting to MP3 320 kbps",
       "twitch_downloading": "Downloading from Twitch",
@@ -230,7 +228,6 @@
       "discard_first": "Discard the episode first",
       "tool_missing": "{{tool}} is not installed. Run: cast-trim-upload setup",
       "download_failed": "Download failed: {{detail}}",
-      "no_audio_stream": "No downloadable audio stream found",
       "no_file": "yt-dlp finished but produced no file",
       "twitch_failed": "TwitchDownloaderCLI failed: {{detail}}",
       "ffmpeg_failed": "ffmpeg failed: {{detail}}",
